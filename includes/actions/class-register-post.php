@@ -154,8 +154,15 @@ class Register_Post extends \ElementorPro\Modules\Forms\Classes\Action_Base {
 	 * @param \ElementorPro\Modules\Forms\Classes\Ajax_Handler $ajax_handler
 	 */
 	public function run( $record, $ajax_handler ) {
+		$post_type         = (string) ( $record->get_form_settings( 'eef-register-post-post-type' ) ?: 'post' );
+		$public_post_types = get_post_types( array( 'public' => true ) );
+
+		if ( ! in_array( $post_type, $public_post_types, true ) ) {
+			return;
+		}
+
 		$new_post_data = array(
-			'post_type' => $record->get_form_settings( 'eef-register-post-post-type' ),
+			'post_type' => $post_type,
 			'post_status' => $record->get_form_settings( 'eef-register-post-post-status' ),
 			'post_title' => $record->get_form_settings( 'form_name' ),
 			'post_content' => $record->get_form_settings( 'form_name' ),
@@ -177,6 +184,10 @@ class Register_Post extends \ElementorPro\Modules\Forms\Classes\Action_Base {
 			} else {
 				$custom_fields_to_register[ $field['custom-field-to-register'] ] = $field['value'];
 			}
+		}
+
+		if ( isset( $new_post_data['post_type'] ) && ! in_array( (string) $new_post_data['post_type'], $public_post_types, true ) ) {
+			return;
 		}
 
 		$is_restrict_to_loggedin_users = $record->get_form_settings( 'eef-register-post-user-permission' );
@@ -222,7 +233,13 @@ class Register_Post extends \ElementorPro\Modules\Forms\Classes\Action_Base {
 	 * @return bool
 	 */
 	private function user_can_insert_post( array $new_post_data ) {
-		$post_type        = isset( $new_post_data['post_type'] ) ? $new_post_data['post_type'] : 'post';
+		$post_type         = isset( $new_post_data['post_type'] ) ? $new_post_data['post_type'] : 'post';
+		$public_post_types = get_post_types( array( 'public' => true ) );
+
+		if ( ! in_array( $post_type, $public_post_types, true ) ) {
+			return false;
+		}
+
 		$post_type_object = get_post_type_object( $post_type );
 
 		if ( ! $post_type_object ) {

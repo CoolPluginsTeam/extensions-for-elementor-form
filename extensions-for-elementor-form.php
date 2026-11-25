@@ -447,17 +447,18 @@ class Cool_Formkit_Lite_For_Elementor_Form
 	 */
 	public function admin_notice_missing_main_plugin()
 	{
-		$message = sprintf(
-			// translators: %1$s replace with Conditional Fields for Elementor Form & %2$s replace with Elementor Pro.
-			esc_html__(
-				'%1$s requires %2$s to be installed and activated.',
-				'extensions-for-elementor-form'
-			),
-			esc_html__('Cool Formkit Lite', 'extensions-for-elementor-form'),
-			esc_html__('Elementor', 'extensions-for-elementor-form'),
-		);
-		printf('<div class="notice notice-warning is-dismissible"><p>%1$s</p></div>', esc_html($message));
-		deactivate_plugins(plugin_basename(CFL_PLUGIN_MAIN_FILE));
+		if ( current_user_can( 'activate_plugins' ) ) {
+			$message = sprintf(
+				// translators: %1$s replace with Conditional Fields for Elementor Form & %2$s replace with Elementor Pro.
+				esc_html__(
+					'%1$s requires %2$s to be installed and activated.',
+					'extensions-for-elementor-form'
+				),
+				esc_html__('Cool Formkit Lite', 'extensions-for-elementor-form'),
+				esc_html__('Elementor', 'extensions-for-elementor-form')
+			);
+			printf('<div class="notice notice-warning is-dismissible"><p>%1$s</p></div>', esc_html($message));
+		}
 	}
 
 	public function cool_formkit_active_notice()

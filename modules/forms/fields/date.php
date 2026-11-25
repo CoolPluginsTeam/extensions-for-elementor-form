@@ -1,6 +1,8 @@
 <?php
 namespace Cool_FormKit\Modules\Forms\Fields;
 
+use Cool_FormKit\Modules\Forms\Classes;
+use Cool_FormKit\Modules\Forms\Components\Ajax_Handler;
 use Elementor\Controls_Manager;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -135,5 +137,47 @@ class Date extends Field_Base {
 
 		$control_data['fields'] = $this->inject_field_controls( $control_data['fields'], $field_controls );
 		$widget->update_control( 'form_fields', $control_data );
+	}
+
+	public function validation( $field, Classes\Form_Record $record, Ajax_Handler $ajax_handler ) {
+		if ( empty( $field['value'] ) ) {
+			return;
+		}
+
+		$date = \DateTime::createFromFormat( '!Y-m-d', $field['value'] );
+		if ( ! $date || $date->format( 'Y-m-d' ) !== $field['value'] ) {
+			$ajax_handler->add_error( $field['id'], esc_html__( 'Invalid date.', 'extensions-for-elementor-form' ) );
+			return;
+		}
+
+		$search_id   = $field['id'];
+		$form_fields = isset( $record->form_settings['form_fields'] ) ? $record->form_settings['form_fields'] : [];
+
+		foreach ( $form_fields as $field_data ) {
+			if ( isset( $field_data['custom_id'] ) && $field_data['custom_id'] === $search_id ) {
+				if ( ! empty( $field_data['min_date'] ) ) {
+					$min_date = \DateTime::createFromFormat( '!Y-m-d', substr( $field_data['min_date'], 0, 10 ) );
+					if ( ! $min_date && strtotime( $field_data['min_date'] ) ) {
+						$min_date = ( new \DateTime() )->setTimestamp( strtotime( $field_data['min_date'] ) )->setTime( 0, 0, 0 );
+					}
+					if ( $min_date && $date < $min_date ) {
+						/* translators: %s: The minimum allowed date. */
+						$ajax_handler->add_error( $field['id'], sprintf( esc_html__( 'The date must be on or after %s.', 'extensions-for-elementor-form' ), $min_date->format( 'Y-m-d' ) ) );
+					}
+				}
+
+				if ( ! empty( $field_data['max_date'] ) ) {
+					$max_date = \DateTime::createFromFormat( '!Y-m-d', substr( $field_data['max_date'], 0, 10 ) );
+					if ( ! $max_date && strtotime( $field_data['max_date'] ) ) {
+						$max_date = ( new \DateTime() )->setTimestamp( strtotime( $field_data['max_date'] ) )->setTime( 0, 0, 0 );
+					}
+					if ( $max_date && $date > $max_date ) {
+						/* translators: %s: The maximum allowed date. */
+						$ajax_handler->add_error( $field['id'], sprintf( esc_html__( 'The date must be on or before %s.', 'extensions-for-elementor-form' ), $max_date->format( 'Y-m-d' ) ) );
+					}
+				}
+				break;
+			}
+		}
 	}
 }
