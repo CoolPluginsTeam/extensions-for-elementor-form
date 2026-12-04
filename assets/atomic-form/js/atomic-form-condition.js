@@ -21,16 +21,38 @@
     }
 
     function logixFixedRequiredHidden(targetField) {
-        CFKEF.applyRequiredDemoOnControls(getFieldControls(targetField), {
-            fileUploadClass: 'e-form-file-upload-base',
-            telWithPlus: true,
+        var $controls = getFieldControls(targetField);
+        var $fileControls = $controls.filter('.e-form-file-upload-base');
+        $fileControls.each(function () {
+            var $file = $(this);
+            if ($file.prop('required') || $file.attr('required') !== undefined) {
+                $file.data('cfefFileOriginalRequired', true);
+                $file.prop('required', false).removeAttr('required');
+            }
+            $file.val('');
         });
+        var $otherControls = $controls.not('.e-form-file-upload-base');
+        if ($otherControls.length) {
+            CFKEF.applyRequiredDemoOnControls($otherControls, {
+                telWithPlus: true,
+            });
+        }
     }
 
     function logixFixedRequiredShow(targetField) {
-        CFKEF.restoreRequiredDemoOnControls(getFieldControls(targetField), {
-            fileUploadClass: 'e-form-file-upload-base',
+        var $controls = getFieldControls(targetField);
+        var $fileControls = $controls.filter('.e-form-file-upload-base');
+        $fileControls.each(function () {
+            var $file = $(this);
+            if ($file.data('cfefFileOriginalRequired') === true) {
+                $file.prop('required', true).attr('required', 'required');
+                $file.removeData('cfefFileOriginalRequired');
+            }
         });
+        var $otherControls = $controls.not('.e-form-file-upload-base');
+        if ($otherControls.length) {
+            CFKEF.restoreRequiredDemoOnControls($otherControls, {});
+        }
     }
 
     function getFieldValue(form, fieldId) {

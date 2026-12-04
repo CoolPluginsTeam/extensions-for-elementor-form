@@ -281,7 +281,7 @@ trait Country_Code_Addon_Trait {
 			wp_register_script(
 				'cfkef-shared-content-template-editor',
 				CFL_PLUGIN_URL . 'assets/js/shared/content-template-editor.js',
-				array( 'jquery' ),
+				array( 'jquery', 'underscore' ),
 				CFL_VERSION,
 				true
 			);

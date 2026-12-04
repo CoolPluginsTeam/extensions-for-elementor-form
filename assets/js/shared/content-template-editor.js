@@ -3,6 +3,21 @@
 
 	window.CFKEF = window.CFKEF || {};
 
+	/**
+	 * Escape dynamic attribute values without assuming Underscore exists inside preview iframe.
+	 */
+	const escapeHtmlAttr = (value) => {
+		if (typeof window._ === 'function' && typeof window._.escape === 'function') {
+			return window._.escape(value);
+		}
+		return String(value ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#x27;');
+	};
+
 	CFKEF.initCountryCodeEditor = function (filterHook) {
 		const InputTelFieldRender = (inputField, items, index) => {
 			const isTelField =
@@ -14,12 +29,12 @@
 				return inputField;
 			}
 
-			const fieldId = _.escape(items._id);
+			const fieldId = escapeHtmlAttr(items._id);
 			let includeCountries = '';
 			let excludeCountries = '';
 			let defaultCountry = '';
-			const dialCodeVisibility = _.escape(items['ccfef-dial-code-visibility']);
-			const countryStrictMode = _.escape(items['ccfef-strict-mode']);
+			const dialCodeVisibility = escapeHtmlAttr(items['ccfef-dial-code-visibility']);
+			const countryStrictMode = escapeHtmlAttr(items['ccfef-strict-mode']);
 
 			if (items.hasOwnProperty('ccfef-country-code-exclude')) {
 				excludeCountries = items['ccfef-country-code-exclude'].replace(/[^0-9a-zA-Z,\- ]/g, '');

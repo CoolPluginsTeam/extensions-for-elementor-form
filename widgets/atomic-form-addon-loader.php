@@ -301,6 +301,16 @@ class Atomic_Form_Addon_Loader {
             );
         }
 
+        if ( ! wp_script_is( 'fme-custom-mask-script', 'registered' ) ) {
+            wp_register_script(
+                'fme-custom-mask-script',
+                CFL_PLUGIN_URL . 'assets/js/inputmask/custom-mask-script.js',
+                array( 'jquery', 'cfkef-mask-validators' ),
+                $this->version,
+                true
+            );
+        }
+
         if ( ! wp_script_is( 'cfkef-shared-input-mask', 'registered' ) ) {
             wp_register_script(
                 'cfkef-shared-input-mask',
@@ -328,7 +338,7 @@ class Atomic_Form_Addon_Loader {
         wp_register_script(
             'cfl-atomic-form-mask-init',
             CFL_PLUGIN_URL . 'assets/atomic-form/js/atomic-form-mask-init.js',
-            array( 'jquery', 'elementor-frontend', 'cfkef-mask-validators', 'cfkef-shared-input-mask', 'cfkef-shared-mask-ui' ),
+            array( 'jquery', 'elementor-frontend', 'cfkef-mask-validators', 'fme-custom-mask-script', 'cfkef-shared-input-mask', 'cfkef-shared-mask-ui' ),
             $this->version,
             true
         );
@@ -350,6 +360,9 @@ class Atomic_Form_Addon_Loader {
             wp_register_style( 'atomic-form-mask-style', CFL_PLUGIN_URL . 'assets/atomic-form/css/atomic-form-mask-style.min.css', array(), $this->version, 'all' );
         }
 
+        if ( ! wp_script_is( 'fme-custom-mask-script', 'enqueued' ) && ! wp_script_is( 'fme-custom-mask-script', 'done' ) ) {
+            wp_enqueue_script( 'fme-custom-mask-script' );
+        }
         if (! wp_script_is('cfl-atomic-form-mask-init', 'enqueued') && ! wp_script_is('cfl-atomic-form-mask-init', 'done')) {
             wp_enqueue_script( 'cfl-atomic-form-mask-init' );
         }
