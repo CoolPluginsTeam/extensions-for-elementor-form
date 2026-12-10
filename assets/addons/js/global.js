@@ -1,3 +1,4 @@
+(function () {
 "use strict";
 let formRepeaterFields = [];
 let getTagStatus=false;
@@ -145,3 +146,4 @@ window.addEventListener('elementor/init', function () {
 (function ($) {
   CFKEF.bindReviewDismiss('#cfef_elementor_review_dismiss', 'cfef_elementor_review_notice', 'cfef_notice_dismiss');
 })(jQuery);
+})();
