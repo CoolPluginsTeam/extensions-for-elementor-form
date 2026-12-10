@@ -25,10 +25,8 @@
 	{{ checked_attribute }}
 />
 {% if conditions_enabled %}
-{% set logic_data_json = settings.cfef_logic_repeater is not empty ? settings.cfef_logic_repeater : '[]' %}
-{% set safe_field_key = name|replace({'\\':'\\\\','"':'\\"'}) %}
-<template class="cfef_logic_data_js cfef-atomic-field-logic cfef-hidden" data-field-id="{{ name | e('html_attr') }}">
-{"{{ safe_field_key }}":{"display_mode":"{{ settings.cfef_logic_mode|default('show') | e('js') }}","fire_action":"{{ settings.cfef_logic_meet|default('All') | e('js') }}","logic_data":{{ logic_data_json | raw }}}}
-</template>
+{% set logic_data_json = settings.cfef_logic_repeater is iterable ? (settings.cfef_logic_repeater | json_encode) : (settings.cfef_logic_repeater is not empty ? settings.cfef_logic_repeater : '[]') %}
+{% set logic_payload = '{' ~ (name | json_encode) ~ ':{"display_mode":' ~ (settings.cfef_logic_mode|default('show') | json_encode) ~ ',"fire_action":' ~ (settings.cfef_logic_meet|default('All') | json_encode) ~ ',"logic_data":' ~ logic_data_json ~ '}}' %}
+<template class="cfef_logic_data_js cfef-atomic-field-logic cfef-hidden" data-field-id="{{ name | e('html_attr') }}">{{ logic_payload | e('html') }}</template>
 </div>
 {% endif %}

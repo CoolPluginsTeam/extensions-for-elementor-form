@@ -7,7 +7,7 @@
  * Author: Cool Plugins
  * Author URI: https://coolplugins.net/?utm_source=cfkl_plugin&utm_medium=inside&utm_campaign=author_page&utm_content=plugins_list
  * Text Domain: extensions-for-elementor-form
- * Version: 2.7.13
+ * Version: 2.7.14
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * License: GPL-2.0+
@@ -33,7 +33,7 @@ if (! defined('ABSPATH')) {
 	exit();
 }
 
-define('CFL_VERSION', '2.7.13');
+define('CFL_VERSION', '2.7.14');
 define('PHP_MINIMUM_VERSION', '7.4');
 define('WP_MINIMUM_VERSION', '6.2');
 define('CFL_PLUGIN_MAIN_FILE', __FILE__);
@@ -387,7 +387,7 @@ class Cool_Formkit_Lite_For_Elementor_Form
 		wp_register_script(
 			'cfkef-shared-content-template-editor',
 			CFL_PLUGIN_URL . 'assets/js/shared/content-template-editor.js',
-			array( 'jquery' ),
+			array( 'jquery', 'underscore' ),
 			CFL_VERSION,
 			true
 		);
@@ -447,17 +447,18 @@ class Cool_Formkit_Lite_For_Elementor_Form
 	 */
 	public function admin_notice_missing_main_plugin()
 	{
-		$message = sprintf(
-			// translators: %1$s replace with Conditional Fields for Elementor Form & %2$s replace with Elementor Pro.
-			esc_html__(
-				'%1$s requires %2$s to be installed and activated.',
-				'extensions-for-elementor-form'
-			),
-			esc_html__('Cool Formkit Lite', 'extensions-for-elementor-form'),
-			esc_html__('Elementor', 'extensions-for-elementor-form'),
-		);
-		printf('<div class="notice notice-warning is-dismissible"><p>%1$s</p></div>', esc_html($message));
-		deactivate_plugins(plugin_basename(CFL_PLUGIN_MAIN_FILE));
+		if ( current_user_can( 'activate_plugins' ) ) {
+			$message = sprintf(
+				// translators: %1$s replace with Conditional Fields for Elementor Form & %2$s replace with Elementor Pro.
+				esc_html__(
+					'%1$s requires %2$s to be installed and activated.',
+					'extensions-for-elementor-form'
+				),
+				esc_html__('Cool Formkit Lite', 'extensions-for-elementor-form'),
+				esc_html__('Elementor', 'extensions-for-elementor-form')
+			);
+			printf('<div class="notice notice-warning is-dismissible"><p>%1$s</p></div>', esc_html($message));
+		}
 	}
 
 	public function cool_formkit_active_notice()

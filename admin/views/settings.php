@@ -1,100 +1,16 @@
 <?php
 
-//phpcs:disable WordPress.Security.NonceVerification.Missing
-//phpcs:disable WordPress.Security.ValidatedSanitizedInput.MissingUnslash
-//phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-//phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound	
+//phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 // Ensure the file is being accessed through the WordPress admin area
 if (!defined('ABSPATH')) {
     die;
 }
 
-function cfkef_handle_unchecked_checkbox() {
-        $choice  = get_option('cpfm_opt_in_choice_cool_forms');
-        $options = get_option('cfef_usage_share_data');
-
-        if (!empty($choice)) {
-
-            // If the checkbox is unchecked (value is empty, false, or null)
-            if (empty($options)) {
-                wp_clear_scheduled_hook('cfl_extra_data_update');
-
-                if(method_exists('cfefp_cronjob', 'cfefp_send_data')){
-                    wp_clear_scheduled_hook('cfefp_extra_data_update');
-                }
-            }
-
-            // If checkbox is checked (value is 'on' or any non-empty value)
-            else {
-                if (!wp_next_scheduled('cfl_extra_data_update')) {
-                    if (class_exists('CFL_cronjob') && method_exists('CFL_cronjob', 'cfl_send_data')) {
-                        CFL_cronjob::cfl_send_data();
-                    }
-                    wp_schedule_event(time(), 'every_30_days', 'cfl_extra_data_update');
-                }
-
-
-                if(method_exists('cfefp_cronjob', 'cfefp_send_data')){
-
-
-                    if (!wp_next_scheduled('cfefp_extra_data_update')) {
-                        wp_schedule_event(time(), 'every_30_days', 'cfefp_extra_data_update');
-                            cfefp_cronjob::cfefp_send_data();
-                    }
-
-                }
-            }
-        }
-}
-
-
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
-function handle_form_submit() {
-
-    // Security check
-    $pattern = "/(<script|<\/script>|onerror=|onload=|eval\(|javascript:|SELECT |INSERT |DELETE |DROP |UPDATE |UNION )/i";
-
-    $fields_to_validate = array(
-        'cfefp_cdn_image',
-        'cfefp_email_conditionally',
-        'cfefp_redirect_conditionally',
-        'cfefp_mailchimp_conditionally',
-        'cfefp_webhook_conditionally',
-        'cfefp_whatsapp_conditionally',
-        'cfefp_getresponse_conditionally',
-        'cfkef_country_code_api_key',
-        'cfefp_cloudflare_site_key',
-        'cfefp_cloudflare_secret_key',
-        'cfefp_h_site_key',
-        'cfefp_h_secret_key',
-        'cfl_site_key_v2',
-        'cfl_secret_key_v2',
-        'cfl_site_key_v3',
-        'cfl_secret_key_v3',
-        'cfl_threshold_v3',
-        'cfl_mailchimp_api_key',
-        'cfl_getresponse_api_key',
-    );
-
-    foreach ( $fields_to_validate as $field ) {
-        if ( ! isset( $_POST[ $field ] ) ) {
-            continue;
-        }
-        if ( ! is_scalar( $_POST[ $field ] ) ) {
-            continue;
-        }
-        $value = sanitize_text_field( wp_unslash( (string) $_POST[ $field ] ) );
-        if ( preg_match( $pattern, $value ) ) {
-            return false;
-        }
-    }
-
-    return true;
-
-}
+require_once dirname( __DIR__ ) . '/class-cfl-settings-helper.php';
 
 // Save API keys when the form is submitted
+// phpcs:ignore WordPress.Security.NonceVerification.Missing
 if (isset($_POST['cfl_site_key_v2']) || isset($_POST['cfl_secret_key_v2']) || isset($_POST['cfl_site_key_v3']) || isset($_POST['cfl_secret_key_v3']) || isset($_POST['cfl_threshold_v3']) || isset($_POST['cfef_usage_share_data']) || isset($_POST['cfefp_redirect_conditionally']) || isset($_POST['cfefp_email_conditionally'])) {
 
     if ( ! current_user_can( 'manage_options' ) ) {
@@ -107,7 +23,7 @@ if (isset($_POST['cfl_site_key_v2']) || isset($_POST['cfl_secret_key_v2']) || is
 
     check_admin_referer('cool_formkit_save_api_keys', 'cool_formkit_nonce');
 
-    if(handle_form_submit() == false){
+    if(\Cool_FormKit\Admin\CFL_Settings_Helper::handle_form_submit() == false){
         echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Invalid Input.', 'extensions-for-elementor-form') . '</p></div>';
 
     }else{
@@ -147,7 +63,7 @@ if (isset($_POST['cfl_site_key_v2']) || isset($_POST['cfl_secret_key_v2']) || is
     }
 
 
-    cfkef_handle_unchecked_checkbox();
+    \Cool_FormKit\Admin\CFL_Settings_Helper::handle_unchecked_checkbox();
     
     echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Settings saved.', 'extensions-for-elementor-form') . '</p></div>';
 
@@ -442,8 +358,18 @@ $cdn_image = get_option('cfefp_cdn_image', '');
                             </label>
                         </th>
                         <td class="cool-formkit-table-td">
+                                <?php
+                                $geo_provider_links = array(
+                                    'ipstack' => 'https://apilayer.com',
+                                    'ipapi'   => 'https://ipapi.co',
+                                    'geojs'   => 'https://geojs.io/',
+                                    'ip-api'  => 'https://ip-api.com',
+                                    'ipinfo'  => 'https://ipinfo.io',
+                                );
+                                $geo_provider_url = $geo_provider_links[ $geo_provider ] ?? 'https://ipinfo.io';
+                                ?>
                                 <input type="text" id="cfkef_country_code_non_ipapi_api_key" name="cfkef_country_code_non_ipapi_api_key" value="<?php echo esc_attr($non_ipapi_api_key); ?>" class="regular-text cool-formkit-input" disabled="disabled"/>
-                                <p class="description cool-formkit-description"><a href="" target="_blank" class="api-infromation"><?php esc_html_e('Read More', 'extensions-for-elementor-form')?></a> <?php esc_html_e('About API', 'extensions-for-elementor-form')?></p>
+                                <p class="description cool-formkit-description"><a href="<?php echo esc_url($geo_provider_url); ?>" target="_blank" rel="noopener noreferrer" class="api-infromation"><?php esc_html_e('Read More', 'extensions-for-elementor-form'); ?></a> <?php esc_html_e('About API', 'extensions-for-elementor-form'); ?></p>
                         </td>
                     </tr>
                     <tr>

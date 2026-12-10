@@ -21,16 +21,38 @@
     }
 
     function logixFixedRequiredHidden(targetField) {
-        CFKEF.applyRequiredDemoOnControls(getFieldControls(targetField), {
-            fileUploadClass: 'e-form-file-upload-base',
-            telWithPlus: true,
+        var $controls = getFieldControls(targetField);
+        var $fileControls = $controls.filter('.e-form-file-upload-base');
+        $fileControls.each(function () {
+            var $file = $(this);
+            if ($file.prop('required') || $file.attr('required') !== undefined) {
+                $file.data('cfefFileOriginalRequired', true);
+                $file.prop('required', false).removeAttr('required');
+            }
+            $file.val('');
         });
+        var $otherControls = $controls.not('.e-form-file-upload-base');
+        if ($otherControls.length) {
+            CFKEF.applyRequiredDemoOnControls($otherControls, {
+                telWithPlus: true,
+            });
+        }
     }
 
     function logixFixedRequiredShow(targetField) {
-        CFKEF.restoreRequiredDemoOnControls(getFieldControls(targetField), {
-            fileUploadClass: 'e-form-file-upload-base',
+        var $controls = getFieldControls(targetField);
+        var $fileControls = $controls.filter('.e-form-file-upload-base');
+        $fileControls.each(function () {
+            var $file = $(this);
+            if ($file.data('cfefFileOriginalRequired') === true) {
+                $file.prop('required', true).attr('required', 'required');
+                $file.removeData('cfefFileOriginalRequired');
+            }
         });
+        var $otherControls = $controls.not('.e-form-file-upload-base');
+        if ($otherControls.length) {
+            CFKEF.restoreRequiredDemoOnControls($otherControls, {});
+        }
     }
 
     function getFieldValue(form, fieldId) {
@@ -101,10 +123,23 @@
         }
     }
 
+    function getTemplateContent(template) {
+        var el = template[0] || template;
+        if (el && el.content && typeof el.content.textContent === "string") {
+            return el.content.textContent;
+        }
+        return template.text() || template.html() || "";
+    }
+
     function readAtomicLogic(form) {
+        var storedLogic = $(form).data("cfefAtomicLogic");
+        if (typeof storedLogic !== "undefined") {
+            return $.extend(true, {}, storedLogic);
+        }
+
         var merged = {};
         $(form).find(".cfef-atomic-field-logic").each(function () {
-            var raw = $(this).html();
+            var raw = getTemplateContent($(this));
             if (!raw) {
                 return;
             }
@@ -157,7 +192,10 @@
 
             if (template.length) {
                 try {
-                    all_fields_logic.push(JSON.parse(template.html()));
+                    var content = getTemplateContent(template);
+                    if (content) {
+                        all_fields_logic.push(JSON.parse(content));
+                    }
                 } catch (e) {
                     // Ignore malformed template payloads.
                 }
@@ -185,12 +223,8 @@
             }
         });
 
-        var template_tag_logic = $("<template>", {
-            class: "cfef_logic_data_js cfef-atomic-field-logic cfef-hidden",
-            html: JSON.stringify(all_fields_logic)
-        });
+        $form.data("cfefAtomicLogic", all_fields_logic);
         $form.find("template.cfef_logic_data_js").remove();
-        $form.append(template_tag_logic);
         $form.attr("template-extracted", "true");
     }
 

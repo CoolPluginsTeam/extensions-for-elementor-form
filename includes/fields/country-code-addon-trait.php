@@ -245,21 +245,21 @@ trait Country_Code_Addon_Trait {
 	 */
 	public function elementor_form_tel_field_rendering( $item, $item_index, $form ) {
 		if ( $this->get_tel_field_type() === $item['field_type'] && 'yes' === $item['ccfef-country-code-field'] ) {
-			$default_country = $item['ccfef-country-code-default'];
-			if ( preg_match( '/[^a-zA-Z]/', $default_country ) ) {
+			$default_country = trim( (string) ( $item['ccfef-country-code-default'] ?? '' ) );
+			if ( '' !== $default_country && preg_match( '/[^a-zA-Z]/', $default_country ) ) {
 				$default_country = 'NAN';
 			}
 
-			$include_countries    = $item['ccfef-country-code-include'];
-			$excluded_countries   = $item['ccfef-country-code-exclude'];
-			$dial_code_visibility = $item['ccfef-dial-code-visibility'];
-			$strict_mode          = $item['ccfef-strict-mode'];
+			$include_countries    = $item['ccfef-country-code-include'] ?? '';
+			$excluded_countries   = $item['ccfef-country-code-exclude'] ?? '';
+			$dial_code_visibility = $item['ccfef-dial-code-visibility'] ?? '';
+			$strict_mode          = $item['ccfef-strict-mode'] ?? '';
 
 			if ( is_string( $include_countries ) ) {
-				$include_countries = array_map( 'trim', explode( ',', $include_countries ) );
+				$include_countries = array_values( array_filter( array_map( 'trim', explode( ',', $include_countries ) ) ) );
 			}
 			if ( is_string( $excluded_countries ) ) {
-				$excluded_countries = array_map( 'trim', explode( ',', $excluded_countries ) );
+				$excluded_countries = array_values( array_filter( array_map( 'trim', explode( ',', $excluded_countries ) ) ) );
 			}
 
 			$include_countries_orig  = $include_countries;
@@ -281,7 +281,7 @@ trait Country_Code_Addon_Trait {
 			wp_register_script(
 				'cfkef-shared-content-template-editor',
 				CFL_PLUGIN_URL . 'assets/js/shared/content-template-editor.js',
-				array( 'jquery' ),
+				array( 'jquery', 'underscore' ),
 				CFL_VERSION,
 				true
 			);

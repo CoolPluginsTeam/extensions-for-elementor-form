@@ -342,6 +342,12 @@ trait Conditional_Fields_Logic_Trait {
 				array(),
 				ELEMENTOR_VERSION
 			);
+			wp_enqueue_style(
+				'elementor-fontawesome-solid',
+				plugin_dir_url( ELEMENTOR_PLUGIN_BASE ) . 'assets/lib/font-awesome/css/solid.min.css',
+				array(),
+				ELEMENTOR_VERSION
+			);
 		}
 	}
 
@@ -466,11 +472,11 @@ trait Conditional_Fields_Logic_Trait {
 				'options'   => array(
 					'show'    => array(
 						'title' => esc_html__( 'Show', 'extensions-for-elementor-form' ),
-						'icon'  => 'fa fa-eye',
+						'icon'  => 'fas fa-eye',
 					),
 					'hide'    => array(
 						'title' => esc_html__( 'Hide', 'extensions-for-elementor-form' ),
-						'icon'  => 'fa fa-eye-slash',
+						'icon'  => 'fas fa-eye-slash',
 					),
 				),
 					'default'   => 'show',

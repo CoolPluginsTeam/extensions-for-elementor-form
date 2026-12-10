@@ -139,6 +139,6 @@ class Number extends Field_Base {
 	}
 
 	public function sanitize_field( $value, $field ) {
-		return intval( $value );
+		return ( is_scalar( $value ) && is_numeric( $value ) ) ? $value + 0 : '';
 	}
 }

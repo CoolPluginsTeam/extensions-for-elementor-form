@@ -3,8 +3,8 @@ Contributors: coolplugins, narinder-singh, satindersingh
 Donate link: https://donate.stripe.com/5kQdR92iBevO75WbPm6c00i
 Tags: form builder, contact form, elementor form, elementor, elementor form builder
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 2.7.13 
+Tested up to: 7.2
+Stable tag: 2.7.14
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -195,6 +195,15 @@ You can open a support ticket on the [WordPress.org support forum](https://wordp
 You can report vulnerabilities through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/extensions-for-elementor-form). The Patchstack team helps validate, triage, and handle reported issues responsibly.  
 
 == Changelog ==
+
+= 2.7.14 - 2026-12-10 =
+* Fixed: Country Code flag and dropdown initialization when extra spaces are included in Default Country or Only Countries.
+* Fixed: Show/Hide conditional logic button icons in Hello Plus forms.
+* Fixed: Atomic Form conditional logic and input mask script loading compatibility.
+* Improved: Post submission validation and permission handling in the Register Post action.
+* Improved: Server-side validation for Date, Tel, Number, and selectable option fields.
+* Improved: Atomic Form submission handling and editor template rendering.
+* Tested up to: WordPress 7.2.
 
 = 2.7.13 - 2026-11-17 =
 * Fixed: Step field conditional logic info text.

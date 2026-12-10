@@ -3,6 +3,21 @@
 
 	window.CFKEF = window.CFKEF || {};
 
+	/**
+	 * Escape dynamic attribute values without assuming Underscore exists inside preview iframe.
+	 */
+	const escapeHtmlAttr = (value) => {
+		if (typeof window._ === 'function' && typeof window._.escape === 'function') {
+			return window._.escape(value);
+		}
+		return String(value ?? '')
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#x27;');
+	};
+
 	CFKEF.initCountryCodeEditor = function (filterHook) {
 		const InputTelFieldRender = (inputField, items, index) => {
 			const isTelField =
@@ -14,12 +29,12 @@
 				return inputField;
 			}
 
-			const fieldId = items._id;
+			const fieldId = escapeHtmlAttr(items._id);
 			let includeCountries = '';
 			let excludeCountries = '';
 			let defaultCountry = '';
-			const dialCodeVisibility = items['ccfef-dial-code-visibility'];
-			const countryStrictMode = items['ccfef-strict-mode'];
+			const dialCodeVisibility = escapeHtmlAttr(items['ccfef-dial-code-visibility']);
+			const countryStrictMode = escapeHtmlAttr(items['ccfef-strict-mode']);
 
 			if (items.hasOwnProperty('ccfef-country-code-exclude')) {
 				excludeCountries = items['ccfef-country-code-exclude'].replace(/[^0-9a-zA-Z,\- ]/g, '');
@@ -28,8 +43,8 @@
 				includeCountries = items['ccfef-country-code-include'].replace(/[^0-9a-zA-Z,\- ]/g, '');
 			}
 			if (items.hasOwnProperty('ccfef-country-code-default')) {
-				const def = items['ccfef-country-code-default'];
-				defaultCountry = /[^a-zA-Z]/.test(def) ? 'NAN' : def;
+				const def = String(items['ccfef-country-code-default'] ?? '').trim();
+				defaultCountry = def && /[^a-zA-Z]/.test(def) ? 'NAN' : def;
 			}
 
 			const includeArrayOrig = includeCountries
@@ -44,15 +59,14 @@
 				sortedIncludeOrig.length === sortedExcludeOrig.length &&
 				sortedIncludeOrig.every((v, i) => v === sortedExcludeOrig[i]);
 			const commonAttr = isSame ? 'same' : '';
-			const trimmedInclude = includeCountries
-				? includeCountries.split(',').map((item) => item.trim()).filter(Boolean).join(',')
-				: '';
+			const trimmedInclude = includeArrayOrig.join(',');
+			const trimmedExclude = excludeArrayOrig.join(',');
 
 			return `${inputField}<span class="ccfef-editor-intl-input"
                 data-id="form_field_${index}"
                 data-field-id="${fieldId}"
                 data-default-country="${defaultCountry}"
-                data-exclude-countries="${excludeCountries}"
+                data-exclude-countries="${trimmedExclude}"
                 data-include-countries="${trimmedInclude}"
                 data-common-countries="${commonAttr}"
                 data-dial-code-visibility="${dialCodeVisibility}"
