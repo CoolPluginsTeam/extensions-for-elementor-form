@@ -67,6 +67,7 @@ class Conditional_Fields_Addon {
 			'editor_style_src'                  => CFL_PLUGIN_URL . 'assets/addons/css/editor.min.css',
 			'localize_my_script_vars'           => true,
 			'localize_my_script_vars_elementor' => true,
+			'enqueue_editor_fontawesome'        => true,
 			'pre_render_widget_guard'           => 'ehp-form',
 		);
 	}

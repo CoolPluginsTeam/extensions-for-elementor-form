@@ -358,8 +358,18 @@ $cdn_image = get_option('cfefp_cdn_image', '');
                             </label>
                         </th>
                         <td class="cool-formkit-table-td">
+                                <?php
+                                $geo_provider_links = array(
+                                    'ipstack' => 'https://apilayer.com',
+                                    'ipapi'   => 'https://ipapi.co',
+                                    'geojs'   => 'https://geojs.io/',
+                                    'ip-api'  => 'https://ip-api.com',
+                                    'ipinfo'  => 'https://ipinfo.io',
+                                );
+                                $geo_provider_url = $geo_provider_links[ $geo_provider ] ?? 'https://ipinfo.io';
+                                ?>
                                 <input type="text" id="cfkef_country_code_non_ipapi_api_key" name="cfkef_country_code_non_ipapi_api_key" value="<?php echo esc_attr($non_ipapi_api_key); ?>" class="regular-text cool-formkit-input" disabled="disabled"/>
-                                <p class="description cool-formkit-description"><a href="" target="_blank" class="api-infromation"><?php esc_html_e('Read More', 'extensions-for-elementor-form')?></a> <?php esc_html_e('About API', 'extensions-for-elementor-form')?></p>
+                                <p class="description cool-formkit-description"><a href="<?php echo esc_url($geo_provider_url); ?>" target="_blank" rel="noopener noreferrer" class="api-infromation"><?php esc_html_e('Read More', 'extensions-for-elementor-form'); ?></a> <?php esc_html_e('About API', 'extensions-for-elementor-form'); ?></p>
                         </td>
                     </tr>
                     <tr>

@@ -111,6 +111,7 @@ trait Whatsapp_Redirect_Action_Trait {
 		$phone_control = array(
 			'label'       => \esc_html__( 'WhatsApp Phone', 'extensions-for-elementor-form' ),
 			'type'        => \Elementor\Controls_Manager::TEXT,
+			'input_type'  => 'tel',
 			'placeholder' => \esc_html__( '13459999999', 'extensions-for-elementor-form' ),
 			'label_block' => true,
 			'render_type' => 'none',
@@ -185,6 +186,10 @@ trait Whatsapp_Redirect_Action_Trait {
 		}
 
 		$whatsapp_to      = cfl_replace_whatsapp_message_shortcodes( (string) $whatsapp_to, $form_data, $field_metadata );
+		$whatsapp_to      = preg_replace( '/\D+/', '', (string) $whatsapp_to );
+		if ( empty( $whatsapp_to ) ) {
+			return;
+		}
 		$whatsapp_message = cfl_replace_whatsapp_message_shortcodes( (string) $whatsapp_message, $form_data, $field_metadata );
 		$whatsapp_message = cfl_replace_whatsapp_break_token( $whatsapp_message );
 

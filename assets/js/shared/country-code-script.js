@@ -45,21 +45,26 @@ CFKEF.updateCountryCodeHandler = function (element, currentCode, previousCode, d
 CFKEF.buildItiOptions = function (config) {
 	config = config || {};
 
-	var includeArr = config.includeCountries;
-	var excludeArr = config.excludeCountries;
+	var normalizeList = function (rawList) {
+		var list = rawList;
+		if (typeof list === 'string') {
+			list = list ? list.split(',') : [];
+		}
+		if (!Array.isArray(list)) {
+			return [];
+		}
+		return list
+			.map(function (item) {
+				return String(item || '').trim().toLowerCase();
+			})
+			.filter(Boolean);
+	};
 
-	if (typeof includeArr === 'string') {
-		includeArr = includeArr ? includeArr.split(',') : [];
-	}
-	includeArr = includeArr || [];
-
-	if (typeof excludeArr === 'string') {
-		excludeArr = excludeArr ? excludeArr.split(',') : [];
-	}
-	excludeArr = excludeArr || [];
+	var includeArr = normalizeList(config.includeCountries);
+	var excludeArr = normalizeList(config.excludeCountries);
 
 	var dialCodeVisibility = config.dialCodeVisibility || 'show';
-	var defaultCountry = config.defaultCountry || '';
+	var defaultCountry = String(config.defaultCountry || '').trim().toLowerCase();
 	var strictMode = !!config.strictMode;
 	var utilsPath = config.utilsScript || (
 		window.CCFEFCustomData && CCFEFCustomData.pluginDir
@@ -829,9 +834,9 @@ CFKEF.initCountryCode = function (opts) {
 
         intelInputElement.each((_, ele) => {
             const element = jQuery(ele);
-            const includeCountries = element.data('include-countries');
-            const excludeCountries = element.data('exclude-countries');
-            const defaultCountry = element.data('defaultCountry');
+            const includeCountries = String(element.data('include-countries') ?? '').trim();
+            const excludeCountries = String(element.data('exclude-countries') ?? '').trim();
+            const defaultCountry = String(element.data('defaultCountry') ?? '').trim().toLowerCase();
             const commonAttr = element.data('common-countries');
             const inputId = element.data('id');
             const fieldId = element.data('field-id');
@@ -848,14 +853,14 @@ CFKEF.initCountryCode = function (opts) {
             } else {
                 if ('' !== includeCountries) {
                     if (isNaN(includeCountries)) {
-                        const splitIncludeCountries = includeCountries.split(',');
+                        const splitIncludeCountries = includeCountries.split(',').map(item => item.trim().toLowerCase()).filter(Boolean);
                         this.includeCountries[currentId] = splitIncludeCountries;
                     }
                 }
     
                 if ('' !== excludeCountries) {
                     if (isNaN(excludeCountries)) {
-                        const splitExcludeCountries = excludeCountries.split(',');
+                        const splitExcludeCountries = excludeCountries.split(',').map(item => item.trim().toLowerCase()).filter(Boolean);
                         this.excludeCountries[currentId] = splitExcludeCountries;
                     }
                 }

@@ -26,6 +26,24 @@ document.addEventListener('DOMContentLoaded', function () {
 	// function to add notice text in admin footer of dashboard pages
 	handleNoticeTextAdmitFooter();
 
+	const apiSelector = document.querySelector('#api-selector select');
+	const otherApiRow = document.getElementById('other-api-row');
+	if (apiSelector && otherApiRow) {
+		const apiInfoLink = otherApiRow.querySelector('.api-infromation');
+		const syncApiInfoLink = function () {
+			if (!apiInfoLink) return;
+			const links = {
+				ipstack: 'https://apilayer.com',
+				ipapi: 'https://ipapi.co',
+				geojs: 'https://geojs.io/',
+				'ip-api': 'https://ip-api.com',
+			};
+			apiInfoLink.href = links[apiSelector.value] || 'https://ipinfo.io';
+		};
+		syncApiInfoLink();
+		apiSelector.addEventListener('change', syncApiInfoLink);
+	}
+
     const termsLinks = document.querySelectorAll('.ccpw-see-terms');
     const termsBox = document.getElementById('termsBox');
 

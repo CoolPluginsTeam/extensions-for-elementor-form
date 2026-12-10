@@ -18,6 +18,10 @@ class Handle_Atomic_Form_Submission {
 
 	private array $hidden_file_field_ids = [];
 
+	private bool $ajax_response_sanitizer_active = false;
+
+	private int $ajax_buffer_level = 0;
+
 	public function __construct() {
 		add_action( 'wp_ajax_elementor_pro_atomic_forms_send_form', [ $this, 'ajax_send_form' ], 1);
 		add_action( 'wp_ajax_nopriv_elementor_pro_atomic_forms_send_form', [ $this, 'ajax_send_form' ], 1);
@@ -466,6 +470,104 @@ class Handle_Atomic_Form_Submission {
 	}
 
 	/**
+	 * Redact internal action error details and normalize ID/config enumeration messages in Atomic AJAX JSON.
+	 *
+	 * @param array $decoded Decoded JSON payload emitted by Elementor Pro.
+	 * @return array
+	 */
+	public function sanitize_atomic_ajax_response( array $decoded ): array {
+		$enumeration_messages = [
+			'Document not found',
+			__( 'Document not found', 'elementor-pro' ),
+			__( 'Document not found', 'extensions-for-elementor-form' ),
+			'Form element not found',
+			__( 'Form element not found', 'elementor-pro' ),
+			'No actions configured for this form',
+			__( 'No actions configured for this form', 'elementor-pro' ),
+		];
+
+		if ( empty( $decoded['success'] ) && isset( $decoded['data']['message'] ) && is_string( $decoded['data']['message'] ) ) {
+			if ( in_array( $decoded['data']['message'], $enumeration_messages, true ) ) {
+				return [
+					'success' => false,
+					'data'    => [
+						'message' => Ajax_Handler::get_default_message( Ajax_Handler::INVALID_FORM, [] ),
+					],
+				];
+			}
+		}
+
+		if ( isset( $decoded['data']['data']['actionResults'] ) && is_array( $decoded['data']['data']['actionResults'] ) ) {
+			foreach ( $decoded['data']['data']['actionResults'] as $index => $action_result ) {
+				if ( ! is_array( $action_result ) ) {
+					continue;
+				}
+
+				if ( 'failed' === ( $action_result['status'] ?? '' ) && array_key_exists( 'error', $action_result ) ) {
+					unset( $decoded['data']['data']['actionResults'][ $index ]['error'] );
+				}
+			}
+		}
+
+		return $decoded;
+	}
+
+	/**
+	 * Filter wp_die AJAX handler so priority-10 Elementor Pro JSON can be sanitized before output.
+	 *
+	 * @param callable $handler Default AJAX die handler.
+	 * @return callable
+	 */
+	public function filter_ajax_die_handler( $handler ) {
+		return [ $this, 'handle_sanitized_ajax_die' ];
+	}
+
+	/**
+	 * Clean buffered Elementor Pro JSON output and delegate to WordPress core AJAX die handler.
+	 *
+	 * @param string|int $message Die message.
+	 * @param string     $title   Die title.
+	 * @param array      $args    Die args.
+	 */
+	public function handle_sanitized_ajax_die( $message, $title = '', $args = [] ): void {
+		remove_filter( 'wp_die_ajax_handler', [ $this, 'filter_ajax_die_handler' ], 999 );
+		$this->ajax_response_sanitizer_active = false;
+
+		$buffered = '';
+		while ( ob_get_level() > $this->ajax_buffer_level ) {
+			$chunk = ob_get_clean();
+			if ( is_string( $chunk ) ) {
+				$buffered = $chunk . $buffered;
+			}
+		}
+
+		$decoded = '' !== $buffered ? json_decode( $buffered, true ) : null;
+		if ( is_array( $decoded ) ) {
+			$encoded = wp_json_encode( $this->sanitize_atomic_ajax_response( $decoded ) );
+			if ( is_string( $encoded ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Re-encoded sanitized JSON response for wp_send_json().
+				echo $encoded;
+			}
+		} elseif ( '' !== $buffered ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Passthrough of non-JSON output captured from priority-10 handler.
+			echo $buffered;
+		}
+
+		_ajax_wp_die_handler( $message, $title, $args );
+	}
+
+	private function start_ajax_response_sanitizer(): void {
+		if ( $this->ajax_response_sanitizer_active ) {
+			return;
+		}
+
+		$this->ajax_buffer_level              = ob_get_level();
+		$this->ajax_response_sanitizer_active = true;
+		ob_start();
+		add_filter( 'wp_die_ajax_handler', [ $this, 'filter_ajax_die_handler' ], 999 );
+	}
+
+	/**
 	 * Strip conditionally hidden fields before Elementor Pro's priority-10 handler executes.
 	 */
     public function ajax_send_form(): void {
@@ -496,10 +598,14 @@ class Handle_Atomic_Form_Submission {
 			$this->send_invalid_form_response();
 		}
 
-		$hidden_fields = $this->get_condition_rules( $post_id, $form_id, $raw_form_fields );
+		$form_element = $this->resolve_atomic_form_element( $post_id, $form_id );
+		if ( is_wp_error( $form_element ) || empty( $form_element ) ) {
+			$this->send_invalid_form_response();
+		}
+
+		$hidden_fields = $this->get_condition_rules( $post_id, $form_id, $raw_form_fields, $form_element );
 		if ( is_wp_error( $hidden_fields ) ) {
-			// Missing document or similar — do not override; Elementor Pro priority-10 owns the response.
-			return;
+			$this->send_invalid_form_response();
 		}
 
 		$hidden_ids = $this->collect_hidden_identifiers( $hidden_fields );
@@ -520,6 +626,8 @@ class Handle_Atomic_Form_Submission {
 		if ( ! empty( $removed_indices ) ) {
 			$this->unset_hidden_post_indices( $removed_indices );
 		}
+
+		$this->start_ajax_response_sanitizer();
 
 		// Hand off to Elementor Pro's priority-10 controller (Honeypot, reCAPTCHA, File Upload, Actions).
 	}
