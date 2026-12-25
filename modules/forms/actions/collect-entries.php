@@ -38,7 +38,7 @@ class Collect_Entries extends Action_Base {
 	 */
 	public function run( $record, $ajax_handler ) {
 		$form_post_id = (int) $record->get_form_settings( 'form_post_id' );
-		if ( $form_post_id && 'publish' !== get_post_status( $form_post_id ) && ! current_user_can( 'read_post', $form_post_id ) ) {
+		if ( $form_post_id && ( ( 'publish' !== get_post_status( $form_post_id ) && ! current_user_can( 'read_post', $form_post_id ) ) || post_password_required( $form_post_id ) ) ) {
 			return;
 		}
 
