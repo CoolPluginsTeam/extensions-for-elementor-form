@@ -66,6 +66,13 @@ class Ajax_Handler {
 			$queried_id = $post_id;
 		}
 
+		if ( ! $this->is_submittable_post( $post_id ) || ! $this->is_submittable_post( $queried_id ) ) {
+			$this
+				->add_error_message( self::get_default_message( self::INVALID_FORM, [] ) )
+				->send();
+			return;
+		}
+
 		// Make the post as global post for dynamic values.
 		Utils::elementor()->db->switch_to_post( $queried_id );
 
@@ -244,6 +251,36 @@ class Ajax_Handler {
 		if ( count( $errors_diff ) > 0 ) {
 			throw new \Exception( esc_html( implode( ', ', $errors_diff ) ) );
 		}
+	}
+
+	/**
+	 * Whether the given post can accept submissions or supply dynamic values.
+	 *
+	 * @param int|string $post_id Post ID to inspect.
+	 * @return bool
+	 */
+	private function is_submittable_post( $post_id ): bool {
+		$post_id = (int) $post_id;
+
+		if ( $post_id <= 0 ) {
+			return false;
+		}
+
+		$status = get_post_status( $post_id );
+
+		if ( false === $status ) {
+			return false;
+		}
+
+		if ( post_password_required( $post_id ) ) {
+			return false;
+		}
+
+		if ( 'publish' === $status ) {
+			return true;
+		}
+
+		return current_user_can( 'read_post', $post_id );
 	}
 
 	public function __construct() {

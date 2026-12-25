@@ -73,9 +73,15 @@ class Atomic_Form_Addon_Loader {
             && $experiments->is_feature_active( 'e_pro_atomic_form' );
     }
 
-    public function enqueue_editor_scripts() {
+    private function is_conditional_pro_atomic_active(): bool {
+        return is_plugin_active( 'conditional-fields-for-elementor-form-pro/class-conditional-fields-for-elementor-form-pro.php' )
+            && class_exists( '\\Conditional_Field_Pro\\Widgets\\Atomic_Form_Addon_Loader' );
+    }
 
-        if(\CFL_Elements::is_enabled('conditional_logic')){
+    public function enqueue_editor_scripts() {
+        $pro_atomic_active = $this->is_conditional_pro_atomic_active();
+
+        if(\CFL_Elements::is_enabled('conditional_logic') && ! $pro_atomic_active){
 
             wp_register_script('cfl-atomic-form-handle-conditional-repeater', CFL_PLUGIN_URL . 'assets/atomic-form/js/handle-conditional-repeater.js', array( 'jquery', 'elementor-editor'), $this->version, true);
 
@@ -90,7 +96,7 @@ class Atomic_Form_Addon_Loader {
         }
 
 
-        if(\CFL_Elements::is_enabled('whatsapp_redirect')){
+        if(\CFL_Elements::is_enabled('whatsapp_redirect') && ! ( $pro_atomic_active && \CFL_Elements::is_enabled('conditional_whatsapp_redirect') )){
 
             wp_register_script('cfl-atomic-form-handle-whatsapp-redirect-editor', CFL_PLUGIN_URL . 'assets/atomic-form/js/handle-whatsapp-redirect-editor.js', array( 'jquery', 'elementor-editor'), $this->version, true);
             if (! wp_script_is('cfl-atomic-form-handle-whatsapp-redirect-editor', 'enqueued') && ! wp_script_is('cfl-atomic-form-handle-whatsapp-redirect-editor', 'done')) {
@@ -509,13 +515,14 @@ class Atomic_Form_Addon_Loader {
     }
 
     public function enqueue_frontend_scripts() {
+        $pro_atomic_active = $this->is_conditional_pro_atomic_active();
 
-        if(\CFL_Elements::is_enabled('whatsapp_redirect')){
+        if(\CFL_Elements::is_enabled('whatsapp_redirect') && ! $pro_atomic_active){
             
             $this->register_atomic_form_whatsapp_redirect_script();
         }
 
-        if(\CFL_Elements::is_enabled('conditional_logic')){
+        if(\CFL_Elements::is_enabled('conditional_logic') && ! $pro_atomic_active){
 
             $this->register_atomic_form_condition_script();
         }

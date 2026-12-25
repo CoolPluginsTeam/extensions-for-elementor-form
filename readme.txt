@@ -4,7 +4,7 @@ Donate link: https://donate.stripe.com/5kQdR92iBevO75WbPm6c00i
 Tags: form builder, contact form, elementor form, elementor, elementor form builder
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 2.7.14
+Stable tag: 2.7.15
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -195,6 +195,10 @@ You can open a support ticket on the [WordPress.org support forum](https://wordp
 You can report vulnerabilities through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/extensions-for-elementor-form). The Patchstack team helps validate, triage, and handle reported issues responsibly.  
 
 == Changelog ==
+
+= 2.7.15 - 2026-12-25 =
+* Fixed: Unauthorized form submissions on private, draft, and password-protected pages.
+* Fixed: Conflict issue with Conditional Fields Pro.
 
 = 2.7.14 - 2026-12-10 =
 * Fixed: Country Code flag and dropdown initialization when extra spaces are included in Default Country or Only Countries.

@@ -33,7 +33,12 @@ if ( ! class_exists( 'CFKEF_Frontend' ) ) {
 			$custom_success_message = new Custom_Success_Message();
 			$custom_success_message->set_hooks();
 
-			if ( \CFL_Elements::is_enabled( 'conditional_logic' ) ) {
+			// Defer to Conditional Fields Pro only on patched releases (>= 1.8.9); 1.8.8 still uses wp_kses_post() which breaks JSON quotes.
+			$cfefp_handles_logic = is_plugin_active( 'conditional-fields-for-elementor-form-pro/class-conditional-fields-for-elementor-form-pro.php' )
+				&& defined( 'CFEFP_VERSION' )
+				&& version_compare( CFEFP_VERSION, '1.8.9', '>=' );
+
+			if ( \CFL_Elements::is_enabled( 'conditional_logic' ) && ! $cfefp_handles_logic ) {
 				require_once CFL_PLUGIN_PATH . 'includes/frontend/widget/create-conditional-fields.php';
 				new CFL_Create_Conditional_Fields();
 			}
