@@ -7,8 +7,6 @@
 
 namespace Cool_FormKit\Admin;
 
-use Cool_FormKit\Includes\Cron\CFL_cronjob;
-
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -42,10 +40,12 @@ if ( ! class_exists( 'CFL_Settings_Helper' ) ) {
 			}
 
 			if ( ! wp_next_scheduled( 'cfl_extra_data_update' ) ) {
-				if ( class_exists( CFL_cronjob::class ) && method_exists( CFL_cronjob::class, 'cfl_send_data' ) ) {
-					CFL_cronjob::cfl_send_data();
+				if ( class_exists( '\CPFM_Usage_Cron' ) ) {
+					\CPFM_Usage_Cron::cpfm_schedule_event( 'cfl_extra_data_update' );
+				} else {
+					wp_schedule_event( time(), 'every_30_days', 'cfl_extra_data_update' );
 				}
-				wp_schedule_event( time(), 'every_30_days', 'cfl_extra_data_update' );
+				do_action( 'cfl_extra_data_update' );
 			}
 
 			if ( class_exists( 'cfefp_cronjob' ) && method_exists( 'cfefp_cronjob', 'cfefp_send_data' ) ) {

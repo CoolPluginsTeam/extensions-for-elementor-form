@@ -1,6 +1,5 @@
 <?php
 namespace Cool_FormKit\Admin;
-use Cool_FormKit\Includes\Cron\CFL_cronjob;
 
 // phpcs:disable PluginCheck.CodeAnalysis.SettingSanitization.register_settingMissing
 
@@ -65,34 +64,111 @@ class CFKEF_Admin {
             }
 
             $notice = [
-
-                'title' => __('Elementor Form Addons by Cool Plugins', 'extensions-for-elementor-form'),
-                'message' => __('Help us make this plugin more compatible with your site by sharing non-sensitive site data.', 'extensions-for-elementor-form'),
-                'pages' => ['cool-formkit','cfkef-entries','cool-formkit&tab=recaptcha-settings'],
-                'always_show_on' => ['cool-formkit','cfkef-entries','cool-formkit&tab=recaptcha-settings'], // This enables auto-show
-                'plugin_name'=>'cool_forms'
+                'title'          => __('Elementor Form Addons by Cool Plugins', 'extensions-for-elementor-form'),
+                'message'        => __('Help us make this plugin more compatible with your site by sharing non-sensitive site data.', 'extensions-for-elementor-form'),
+                'pages'          => ['cool-formkit','cfkef-entries','cool-formkit&tab=recaptcha-settings'],
+                'always_show_on' => ['cool-formkit','cfkef-entries','cool-formkit&tab=recaptcha-settings'],
+                'plugin_name'    => 'cool_forms',
+                'i18n'           => [
+                    'panel_title'       => __('Help Improve Plugins', 'extensions-for-elementor-form'),
+                    'yes_label'         => __("Yes, it's OK", 'extensions-for-elementor-form'),
+                    'no_label'          => __('No, Thanks', 'extensions-for-elementor-form'),
+                    'more_info'         => __('More info', 'extensions-for-elementor-form'),
+                    'consent_intro'     => __("Opt in to receive email updates about security improvements, new features, helpful tutorials, and occasional special offers. We'll collect:", 'extensions-for-elementor-form'),
+                    'consent_item_site' => __('Your website home URL and WordPress admin email.', 'extensions-for-elementor-form'),
+                    'consent_link'      => __('Click here', 'extensions-for-elementor-form'),
+                ],
             ];
 
             \CPFM_Feedback_Notice::cpfm_register_notice('cool_forms', $notice);
 
-                if (!isset($GLOBALS['cool_plugins_feedback'])) {
-                    $GLOBALS['cool_plugins_feedback'] = [];
-                }
-                
-                $GLOBALS['cool_plugins_feedback']['cool_forms'][] = $notice;
-           
-        });
-        
-        add_action('cpfm_after_opt_in_cool_forms', function($category) {                
-            if ($category === 'cool_forms') {
+            if (!isset($GLOBALS['cool_plugins_feedback'])) {
+                $GLOBALS['cool_plugins_feedback'] = [];
+            }
 
-                CFL_cronjob::cfl_send_data();
-                update_option( 'cfef_usage_share_data','on' );   
-            } 
+            $GLOBALS['cool_plugins_feedback']['cool_forms'][] = $notice;
+        });
+
+        add_action('init', array($this, 'register_cpfm_deactivation_feedback'), 999);
+
+        add_action('cpfm_after_opt_in_cool_forms', function($category) {
+            if ($category === 'cool_forms') {
+                update_option( 'cfef_usage_share_data', 'on' );
+                if ( class_exists( '\CPFM_Usage_Cron' ) ) {
+                    \CPFM_Usage_Cron::cpfm_schedule_event( 'cfl_extra_data_update' );
+                }
+                do_action( 'cfl_extra_data_update' );
+            }
+        });
+
+        add_action('cpfm_after_opt_out_cool_forms', function($category) {
+            if ($category === 'cool_forms') {
+                update_option( 'cfef_usage_share_data', '' );
+                wp_clear_scheduled_hook( 'cfl_extra_data_update' );
+            }
         });
 
         add_action( 'wp_ajax_cfkef_plugin_install', 'wp_ajax_install_plugin' );
         add_action( 'wp_ajax_cfkef_plugin_activate', array($this,'cfkef_plugin_activate') );
+    }
+
+    /**
+     * Register Cool FormKit Lite with the shared CPFM deactivation survey.
+     *
+     * @return void
+     */
+    public function register_cpfm_deactivation_feedback() {
+        if ( ! is_admin() || ! class_exists( '\CPFM_Deactivation_Feedback' ) ) {
+            return;
+        }
+
+        \CPFM_Deactivation_Feedback::cpfm_register(
+            array(
+                'id'                     => 'cfl',
+                'slug'                   => 'extensions-for-elementor-form',
+                'plugin_name'            => 'Cool FormKit Lite',
+                'version'                => defined( 'CFL_VERSION' ) ? CFL_VERSION : '',
+                'api'                    => defined( 'CFL_FEEDBACK_URL' ) ? CFL_FEEDBACK_URL : 'https://feedback.coolplugins.net/',
+                'site_key'               => '4',
+                'install_date_option'    => 'cfl-install-date',
+                'initial_version_option' => 'CFL_initial_save_version',
+                'reasons'                => array(
+                    'not_working'  => array(
+                        'title'       => __( "The plugin isn't working", 'extensions-for-elementor-form' ),
+                        'placeholder' => __( 'Which problem did you run into? We read every reply.', 'extensions-for-elementor-form' ),
+                    ),
+                    'not_expected' => array(
+                        'title'       => __( "It didn't do what I expected", 'extensions-for-elementor-form' ),
+                        'placeholder' => __( 'What were you hoping it would do?', 'extensions-for-elementor-form' ),
+                    ),
+                    'found_better' => array(
+                        'title'       => __( 'I found a better plugin', 'extensions-for-elementor-form' ),
+                        'placeholder' => __( 'Mind sharing which one?', 'extensions-for-elementor-form' ),
+                    ),
+                    'temporary'    => array(
+                        'title'       => __( "It's a temporary deactivation", 'extensions-for-elementor-form' ),
+                        'placeholder' => '',
+                    ),
+                    'other'        => array(
+                        'title'       => __( 'Another reason', 'extensions-for-elementor-form' ),
+                        'placeholder' => __( 'Please tell us more', 'extensions-for-elementor-form' ),
+                    ),
+                ),
+                'i18n'                   => array(
+                    'title'        => __( 'Before you go…', 'extensions-for-elementor-form' ),
+                    /* translators: %s: plugin name (bold). */
+                    'intro'        => __( 'What made you deactivate %s? Your answer helps us fix it.', 'extensions-for-elementor-form' ),
+                    'submit'       => __( 'Submit & Deactivate', 'extensions-for-elementor-form' ),
+                    'skip'         => __( 'Skip & Deactivate', 'extensions-for-elementor-form' ),
+                    'deactivating' => __( 'Deactivating…', 'extensions-for-elementor-form' ),
+                    'pick_reason'  => __( 'Please choose a reason.', 'extensions-for-elementor-form' ),
+                    'close_label'  => __( 'Close', 'extensions-for-elementor-form' ),
+                    /* translators: %s: company name. */
+                    'byline'       => __( 'A plugin by %s', 'extensions-for-elementor-form' ),
+                    'consent'      => __( 'Submitting shares your reason plus your site URL, admin email and basic environment details (PHP, WordPress, active plugins). Skip & Deactivate sends nothing.', 'extensions-for-elementor-form' ),
+                ),
+            )
+        );
     }
 
     /**

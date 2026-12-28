@@ -165,7 +165,31 @@ class Cool_Formkit_Lite_For_Elementor_Form
 	{
 		// Include main plugin class.
 		require_once CFL_PLUGIN_PATH . 'includes/class-cfl-loader.php';
-		require_once CFL_PLUGIN_PATH . 'admin/feedback/cron/cfl-class-cron.php';
+		// Load CPFM usage cron unconditionally so wp-cron.php runs cfl_extra_data_update.
+		if ( ! defined( 'CPFM_DIR' ) ) {
+			define( 'CPFM_DIR', CFL_PLUGIN_PATH . 'admin/cpfm-feedback/' );
+		}
+		if ( ! defined( 'CPFM_URL' ) ) {
+			define( 'CPFM_URL', CFL_PLUGIN_URL . 'admin/cpfm-feedback/' );
+		}
+		require_once CFL_PLUGIN_PATH . 'admin/cpfm-feedback/cron/class-cron.php';
+		if ( class_exists( '\CPFM_Usage_Cron' ) ) {
+			\CPFM_Usage_Cron::cpfm_register(
+				array(
+					'id'                     => 'cfl',
+					'plugin_name'            => 'Cool FormKit Lite - Elementor Form Builder',
+					'version'                => CFL_VERSION,
+					'api'                    => CFL_FEEDBACK_URL,
+					'cron_hook'              => 'cfl_extra_data_update',
+					'consent_callback'       => static function () {
+						return 'on' === get_option( 'cfef_usage_share_data' );
+					},
+					'install_date_option'    => 'cfl-install-date',
+					'initial_version_option' => 'CFL_initial_save_version',
+					'site_key'               => '4',
+				)
+			);
+		}
 
 		CFL_Loader::get_instance();
 
@@ -197,9 +221,12 @@ class Cool_Formkit_Lite_For_Elementor_Form
 			require_once CFL_PLUGIN_PATH . 'admin/review-notice.php';
 			new Review_notice();
 
-			require_once CFL_PLUGIN_PATH . 'admin/feedback/admin-feedback-form.php';
-			if (!class_exists('CPFM_Feedback_Notice')) {
-				require_once CFL_PLUGIN_PATH . 'admin/feedback/cpfm-feedback-notice.php';
+			$cpfm_loader = CFL_PLUGIN_PATH . 'admin/cpfm-feedback/class-cpfm-loader.php';
+			if ( file_exists( $cpfm_loader ) ) {
+				require_once $cpfm_loader;
+				if ( class_exists( '\CPFM_Loader' ) ) {
+					\CPFM_Loader::load();
+				}
 			}
 			if (!get_option('CFL_initial_save_version')) {
 				add_option('CFL_initial_save_version', CFL_VERSION);
@@ -589,8 +616,10 @@ class Cool_Formkit_Lite_For_Elementor_Form
 
 	public static function cfl_cron_job_init()
 	{
-		if (!wp_next_scheduled('cfl_extra_data_update')) {
-			wp_schedule_event(time(), 'every_30_days', 'cfl_extra_data_update');
+		if ( class_exists( '\CPFM_Usage_Cron' ) ) {
+			\CPFM_Usage_Cron::cpfm_schedule_event( 'cfl_extra_data_update' );
+		} elseif ( ! wp_next_scheduled( 'cfl_extra_data_update' ) ) {
+			wp_schedule_event( time(), 'every_30_days', 'cfl_extra_data_update' );
 		}
 	}
 
