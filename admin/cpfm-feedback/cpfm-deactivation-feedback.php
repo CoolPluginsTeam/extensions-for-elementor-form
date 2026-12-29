@@ -222,6 +222,7 @@ if ( ! class_exists( 'CPFM_Deactivation_Feedback' ) ) {
 				$map[ $pid ]  = $pcfg['slug'];
 				$i18n[ $pid ] = array(
 					'pickReason'   => $this->cpfm_text( $pcfg, 'pick_reason', 'Please choose a reason.' ),
+					'pickNote'     => $this->cpfm_text( $pcfg, 'pick_note', 'Please share details before submitting.' ),
 					'deactivating' => $this->cpfm_text( $pcfg, 'deactivating', 'Deactivating…' ),
 				);
 			}

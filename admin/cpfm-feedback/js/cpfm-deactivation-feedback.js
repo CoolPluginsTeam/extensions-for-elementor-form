@@ -143,6 +143,16 @@
 				}
 			} );
 		} );
+
+		// Clear the empty-note error as soon as the user starts typing.
+		qsa( '.cpfm-df__note', modal ).forEach( function ( note ) {
+			note.addEventListener( 'input', function () {
+				var err = qs( '.cpfm-df__error', modal );
+				if ( err && ! err.hidden && '' !== note.value.trim() ) {
+					err.hidden = true;
+				}
+			} );
+		} );
 	}
 
 	/**
@@ -171,7 +181,16 @@
 
 		var reason = checked.value;
 		var note = qs( '.cpfm-df__note[data-reason="' + reason + '"]', modal );
-		var message = note ? note.value : '';
+		var message = note ? note.value.trim() : '';
+
+		if ( note && '' === message ) {
+			if ( err ) {
+				err.textContent = labels( id ).pickNote || 'Please share details before submitting.';
+				err.hidden = false;
+			}
+			note.focus();
+			return;
+		}
 
 		modal.classList.add( 'is-sending' );
 		submit.disabled = true;

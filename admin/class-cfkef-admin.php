@@ -162,6 +162,7 @@ class CFKEF_Admin {
                     'skip'         => __( 'Skip & Deactivate', 'extensions-for-elementor-form' ),
                     'deactivating' => __( 'Deactivating…', 'extensions-for-elementor-form' ),
                     'pick_reason'  => __( 'Please choose a reason.', 'extensions-for-elementor-form' ),
+                    'pick_note'    => __( 'Please share details before submitting.', 'extensions-for-elementor-form' ),
                     'close_label'  => __( 'Close', 'extensions-for-elementor-form' ),
                     /* translators: %s: company name. */
                     'byline'       => __( 'A plugin by %s', 'extensions-for-elementor-form' ),
