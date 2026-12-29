@@ -168,21 +168,28 @@ class Register_Post extends \ElementorPro\Modules\Forms\Classes\Action_Base {
 			'post_content' => $record->get_form_settings( 'form_name' ),
 		);
 
-		$form_fields = $record->get( 'fields' );
-		$fields_settings = $record->get_form_settings( 'form_fields' );
-		$formated_fields = array();
+		$form_fields         = $record->get( 'fields' );
+		$fields_settings     = $record->get_form_settings( 'form_fields' );
+		$allowed_post_fields = array( 'post_title', 'post_content', 'post_excerpt', 'post_author' );
+		$formated_fields     = array();
 		foreach ( $fields_settings as $key => $field ) {
-			$formated_fields[ $key ] = $form_fields[ $field['custom_id'] ];
-			$formated_fields[ $key ]['field-to-register'] = $field['eef-register-post-field'];
-			$formated_fields[ $key ]['custom-field-to-register'] = $field['eef-register-post-custom-field'];
+			if ( empty( $field['custom_id'] ) || ! isset( $form_fields[ $field['custom_id'] ] ) ) {
+				continue;
+			}
+			$formated_fields[ $key ]                             = $form_fields[ $field['custom_id'] ];
+			$formated_fields[ $key ]['field-to-register']        = $field['eef-register-post-field'] ?? '';
+			$formated_fields[ $key ]['custom-field-to-register'] = $field['eef-register-post-custom-field'] ?? '';
 		}
 
 		$custom_fields_to_register = array();
 		foreach ( $formated_fields as $field ) {
-			if ( $field['field-to-register'] !== 'custom_field' ) {
-				$new_post_data[ $field['field-to-register'] ] = $field['value'];
-			} else {
-				$custom_fields_to_register[ $field['custom-field-to-register'] ] = $field['value'];
+			$target = $field['field-to-register'];
+			if ( 'custom_field' === $target ) {
+				if ( '' !== $field['custom-field-to-register'] ) {
+					$custom_fields_to_register[ $field['custom-field-to-register'] ] = $field['value'];
+				}
+			} elseif ( in_array( $target, $allowed_post_fields, true ) ) {
+				$new_post_data[ $target ] = $field['value'];
 			}
 		}
 

@@ -98,19 +98,18 @@ abstract class Form_Base extends Widget_Base {
 				<?php endif; ?>
 
 				<?php
-				// Inject custom data-* attributes (except class, already handled above).
-				// Only allow well-formed data-* attribute names. This blocks attribute-name
-				// breakout (spaces / '=') and event-handler injection (onfocus, onclick, ...),
-				// while preserving the plugin's legitimate data-mask attribute.
+				// Only emit the plugin's own data-mask attribute with a validated token.
+				// Dropping arbitrary data-* keys prevents dataset-to-innerHTML injection
+				// in third-party libraries (such as flatpickr's data-prev-arrow).
 				if ( ! empty( $item['custom_mask_attributes'] ) && is_array( $item['custom_mask_attributes'] ) ) {
-					foreach ( $item['custom_mask_attributes'] as $attr => $value ) {
-						if ( 'class' === $attr ) {
-							continue;
+					if (
+						isset( $item['custom_mask_attributes']['data-mask'] ) &&
+						is_scalar( $item['custom_mask_attributes']['data-mask'] )
+					) {
+						$mask_value = (string) $item['custom_mask_attributes']['data-mask'];
+						if ( preg_match( '/^[A-Za-z0-9_-]+$/', $mask_value ) ) {
+							echo 'data-mask="' . esc_attr( $mask_value ) . '" ';
 						}
-						if ( ! is_string( $attr ) || ! preg_match( '/^data-[a-z0-9_-]+$/i', $attr ) ) {
-							continue;
-						}
-						echo esc_attr( $attr ) . '="' . esc_attr( $value ) . '" ';
 					}
 				}
 				?>
@@ -264,13 +263,15 @@ abstract class Form_Base extends Widget_Base {
 	}
 
 	public function form_fields_render_attributes( $i, $instance, $item ) {
+		$custom_id = $this->sanitize_custom_id( $item['custom_id'] ?? '' );
+
 		$this->add_render_attribute(
 			[
 				'field-group' . $i => [
 					'class' => [
 						'cool-form__field-group',
 						'is-field-type-' . $item['field_type'],
-						'is-field-group-' . $item['custom_id'],
+						'is-field-group-' . $custom_id,
 					],
 				],
 				'input' . $i => [
@@ -338,12 +339,19 @@ abstract class Form_Base extends Widget_Base {
 
 	public function render_plain_content() {}
 
+	private function sanitize_custom_id( $custom_id ): string {
+		if ( ! is_scalar( $custom_id ) ) {
+			return '';
+		}
+		return (string) preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $custom_id );
+	}
+
 	public function get_attribute_name( $item ): string {
-		return "form_fields[{$item['custom_id']}]";
+		return 'form_fields[' . $this->sanitize_custom_id( $item['custom_id'] ?? '' ) . ']';
 	}
 
 	public function get_attribute_id( $item ): string {
-		return 'form-field-' . esc_attr( $item['custom_id'] );
+		return 'form-field-' . esc_attr( $this->sanitize_custom_id( $item['custom_id'] ?? '' ) );
 	}
 
 	private function add_required_attribute( $element ) {

@@ -106,8 +106,18 @@ class CFKEF_Entries_Posts {
             'description'           => esc_html__( 'cool-formkit-entry', 'extensions-for-elementor-form' ),
             'labels'                => $labels,
             'supports'              => false,
-            'capabilities'          => ['create_posts' => 'do_not_allow'],
-            'map_meta_cap'          => true,
+            'capabilities'          => array(
+                'edit_post'          => 'manage_options',
+                'read_post'          => 'manage_options',
+                'delete_post'        => 'manage_options',
+                'edit_posts'         => 'manage_options',
+                'edit_others_posts'  => 'manage_options',
+                'delete_posts'       => 'manage_options',
+                'publish_posts'      => 'manage_options',
+                'read_private_posts' => 'manage_options',
+                'create_posts'       => 'do_not_allow',
+            ),
+            'map_meta_cap'          => false,
             'hierarchical'          => false,
             'public'                => false,
             'show_ui'               => true, // Hide from dashboard
@@ -120,7 +130,7 @@ class CFKEF_Entries_Posts {
             'rewrite'               => false,
             'query_var'             => true,
             'exclude_from_search'   => true,
-            'show_in_rest'          => true,
+            'show_in_rest'          => false,
         );
 
         register_post_type( self::$post_type, $args );
@@ -265,8 +275,6 @@ class CFKEF_Entries_Posts {
   
         // Update the element id in post meta
         $element_id = get_post_meta(get_the_ID(), '_cfkef_element_id', true);
-
-        $post_id= isset($meta['page_url']['value']) ? url_to_postid(isset($meta['page_url']['value'])) : '';
 
         $data=[
             'Form Name' => array('value' => $form_name),

@@ -136,8 +136,7 @@ if (! class_exists('CFL_Marketing_Controllers')) {
 			wp_send_json_error( array(
 				'slug' => $plugin_slug,
 				'errorCode'=> 'plugin_not_allowed',
-				// phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
-				'errorMessage' => __( 'This plugin cannot be installed from here.', 'mfe' ),
+				'errorMessage' => __( 'This plugin cannot be installed from here.', 'extensions-for-elementor-form' ),
 			));
 		}
 
@@ -244,7 +243,7 @@ if (! class_exists('CFL_Marketing_Controllers')) {
 			}
 
 			$install_status = install_plugin_install_status($api);
-			$pagenow        = isset($_POST['pagenow']) ? sanitize_key($_POST['pagenow']) : '';
+			$pagenow        = isset($_POST['pagenow']) ? sanitize_key(wp_unslash($_POST['pagenow'])) : '';
 
 			$this->cfl_set_install_by_option( $plugin_slug );
 			// 🔄 Auto-activate the plugin right after successful install

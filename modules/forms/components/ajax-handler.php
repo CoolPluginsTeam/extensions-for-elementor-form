@@ -111,8 +111,16 @@ class Ajax_Handler {
 				return;
 			}
 			
+			$sent_fields = ( isset( $post_data['form_fields'] ) && is_array( $post_data['form_fields'] ) ) ? $post_data['form_fields'] : null;
+			if ( null === $sent_fields ) {
+				$this
+					->add_error_message( self::get_default_message( self::INVALID_FORM, $form['settings'] ) )
+					->send();
+				return;
+			}
+
 			// the fields are not fixed so they will be validated afterwards
-			$record = new Form_Record( $post_data['form_fields'], $form );
+			$record = new Form_Record( $sent_fields, $form );
 			
 			if ( ! $record->validate( $this ) ) {
 				$this
@@ -218,17 +226,22 @@ class Ajax_Handler {
 
 		$post_id = filter_input( INPUT_POST, 'post_id', FILTER_SANITIZE_NUMBER_INT );
 
-		$error_msg = implode( '<br>', array_map( 'wp_kses_post', $this->messages['error'] ) );
+		$plain_errors       = array_values( array_filter( array_map( 'wp_strip_all_tags', $this->messages['error'] ), 'strlen' ) );
+		$plain_admin_errors = array();
 
 		if ( current_user_can( 'edit_post', $post_id ) && ! empty( $this->messages['admin_error'] ) ) {
 			$this->add_admin_error_message( esc_html__( 'This message is not visible to site visitors.', 'extensions-for-elementor-form' ) );
-			$error_msg .= '<div class="elementor-forms-admin-errors">' . implode( '<br>', array_map( 'wp_kses_post', $this->messages['admin_error'] ) ) . '</div>';
+			$plain_admin_errors = array_values( array_filter( array_map( 'wp_strip_all_tags', $this->messages['admin_error'] ), 'strlen' ) );
 		}
 
+		$error_msg = implode( "\n", array_merge( $plain_errors, $plain_admin_errors ) );
+
 		wp_send_json_error( [
-			'message' => $error_msg,
-			'errors' => $this->errors,
-			'data' => $this->data,
+			'message'        => $error_msg,
+			'messages'       => $plain_errors,
+			'admin_messages' => $plain_admin_errors,
+			'errors'         => $this->errors,
+			'data'           => $this->data,
 		] );
 	}
 

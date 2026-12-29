@@ -34,6 +34,13 @@ if ( ! class_exists( 'CPFM_Deactivation_Feedback' ) ) {
 	class CPFM_Deactivation_Feedback {
 
 		/**
+		 * Longest follow-up note accepted, in characters.
+		 *
+		 * @var int
+		 */
+		const CPFM_NOTE_MAX_LENGTH = 1000;
+
+		/**
 		 * Registered plugin configs, keyed by id.
 		 *
 		 * @var array<string,array>
@@ -292,7 +299,7 @@ if ( ! class_exists( 'CPFM_Deactivation_Feedback' ) ) {
 										<span class="cpfm-df__reason"><?php echo esc_html( $reason['title'] ); ?></span>
 									</label>
 									<?php if ( '' !== $reason['placeholder'] ) : ?>
-										<textarea class="cpfm-df__note" rows="2" data-reason="<?php echo esc_attr( $key ); ?>" placeholder="<?php echo esc_attr( $reason['placeholder'] ); ?>"></textarea>
+										<textarea class="cpfm-df__note" rows="2" data-reason="<?php echo esc_attr( $key ); ?>" placeholder="<?php echo esc_attr( $reason['placeholder'] ); ?>" aria-label="<?php echo esc_attr( $reason['placeholder'] ); ?>" aria-required="true" maxlength="<?php echo esc_attr( (string) self::CPFM_NOTE_MAX_LENGTH ); ?>"></textarea>
 									<?php endif; ?>
 								</div>
 							<?php endforeach; ?>
@@ -351,6 +358,12 @@ if ( ! class_exists( 'CPFM_Deactivation_Feedback' ) ) {
 			if ( ! array_key_exists( $reason, $reasons ) ) {
 				$reason = 'other';
 			}
+
+			// Same rule as the modal: a reason that shows a note field needs a note.
+			if ( '' === $message && '' !== $reasons[ $reason ]['placeholder'] ) {
+				wp_send_json_error( 'Message required.', 400 );
+			}
+			$message = mb_substr( $message, 0, self::CPFM_NOTE_MAX_LENGTH );
 
 			if ( '' === $cfg['api'] ) {
 				wp_send_json_success(); // Nothing to send — let the deactivation proceed.

@@ -34,8 +34,12 @@ if (! defined('ABSPATH')) {
 }
 
 define('CFL_VERSION', '2.7.15');
-define('PHP_MINIMUM_VERSION', '7.4');
-define('WP_MINIMUM_VERSION', '6.2');
+if (! defined('CFL_PHP_MINIMUM_VERSION')) {
+	define('CFL_PHP_MINIMUM_VERSION', '7.4');
+}
+if (! defined('CFL_WP_MINIMUM_VERSION')) {
+	define('CFL_WP_MINIMUM_VERSION', '6.2');
+}
 define('CFL_PLUGIN_MAIN_FILE', __FILE__);
 define('CFL_PLUGIN_PATH', plugin_dir_path(CFL_PLUGIN_MAIN_FILE));
 define('CFL_PLUGIN_URL', plugin_dir_url(CFL_PLUGIN_MAIN_FILE));
@@ -358,12 +362,12 @@ class Cool_Formkit_Lite_For_Elementor_Form
 	 */
 	public function check_requirements()
 	{
-		if (! version_compare(PHP_VERSION, PHP_MINIMUM_VERSION, '>=')) {
+		if (! version_compare(PHP_VERSION, CFL_PHP_MINIMUM_VERSION, '>=')) {
 			add_action('admin_notices', [$this, 'admin_notice_php_version_fail']);
 			return false;
 		}
 
-		if (! version_compare(get_bloginfo('version'), WP_MINIMUM_VERSION, '>=')) {
+		if (! version_compare(get_bloginfo('version'), CFL_WP_MINIMUM_VERSION, '>=')) {
 			add_action('admin_notices', [$this, 'admin_notice_wp_version_fail']);
 			return false;
 		}
@@ -506,7 +510,7 @@ class Cool_Formkit_Lite_For_Elementor_Form
 			/* translators: 1: Plugin name, 2: Required PHP version */
 			esc_html__('%1$s requires PHP version %2$s or greater.', 'extensions-for-elementor-form'),
 			'<strong>Cool Formkit Lite</strong>',
-			PHP_MINIMUM_VERSION
+			CFL_PHP_MINIMUM_VERSION
 		);
 
 		echo wp_kses_post(sprintf('<div class="notice notice-error"><p>%1$s</p></div>', $message));
@@ -521,7 +525,7 @@ class Cool_Formkit_Lite_For_Elementor_Form
 			/* translators: 1: Plugin name, 2: Required WordPress version */
 			esc_html__('%1$s requires WordPress version %2$s or greater.', 'extensions-for-elementor-form'),
 			'<strong>Cool Formkit Lite</strong>',
-			WP_MINIMUM_VERSION
+			CFL_WP_MINIMUM_VERSION
 		);
 
 		echo wp_kses_post(sprintf('<div class="notice notice-error"><p>%1$s</p></div>', $message));
