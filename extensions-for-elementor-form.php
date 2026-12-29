@@ -7,7 +7,7 @@
  * Author: Cool Plugins
  * Author URI: https://coolplugins.net/?utm_source=cfkl_plugin&utm_medium=inside&utm_campaign=author_page&utm_content=plugins_list
  * Text Domain: extensions-for-elementor-form
- * Version: 2.7.15
+ * Version: 2.7.16
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * License: GPL-2.0+
@@ -33,9 +33,13 @@ if (! defined('ABSPATH')) {
 	exit();
 }
 
-define('CFL_VERSION', '2.7.15');
-define('PHP_MINIMUM_VERSION', '7.4');
-define('WP_MINIMUM_VERSION', '6.2');
+define('CFL_VERSION', '2.7.16');
+if (! defined('CFL_PHP_MINIMUM_VERSION')) {
+	define('CFL_PHP_MINIMUM_VERSION', '7.4');
+}
+if (! defined('CFL_WP_MINIMUM_VERSION')) {
+	define('CFL_WP_MINIMUM_VERSION', '6.2');
+}
 define('CFL_PLUGIN_MAIN_FILE', __FILE__);
 define('CFL_PLUGIN_PATH', plugin_dir_path(CFL_PLUGIN_MAIN_FILE));
 define('CFL_PLUGIN_URL', plugin_dir_url(CFL_PLUGIN_MAIN_FILE));
@@ -165,7 +169,31 @@ class Cool_Formkit_Lite_For_Elementor_Form
 	{
 		// Include main plugin class.
 		require_once CFL_PLUGIN_PATH . 'includes/class-cfl-loader.php';
-		require_once CFL_PLUGIN_PATH . 'admin/feedback/cron/cfl-class-cron.php';
+		// Load CPFM usage cron unconditionally so wp-cron.php runs cfl_extra_data_update.
+		if ( ! defined( 'CPFM_DIR' ) ) {
+			define( 'CPFM_DIR', CFL_PLUGIN_PATH . 'admin/cpfm-feedback/' );
+		}
+		if ( ! defined( 'CPFM_URL' ) ) {
+			define( 'CPFM_URL', CFL_PLUGIN_URL . 'admin/cpfm-feedback/' );
+		}
+		require_once CFL_PLUGIN_PATH . 'admin/cpfm-feedback/cron/class-cron.php';
+		if ( class_exists( '\CPFM_Usage_Cron' ) ) {
+			\CPFM_Usage_Cron::cpfm_register(
+				array(
+					'id'                     => 'cfl',
+					'plugin_name'            => 'Cool FormKit Lite - Elementor Form Builder',
+					'version'                => CFL_VERSION,
+					'api'                    => CFL_FEEDBACK_URL,
+					'cron_hook'              => 'cfl_extra_data_update',
+					'consent_callback'       => static function () {
+						return 'on' === get_option( 'cfef_usage_share_data' );
+					},
+					'install_date_option'    => 'cfl-install-date',
+					'initial_version_option' => 'CFL_initial_save_version',
+					'site_key'               => '4',
+				)
+			);
+		}
 
 		CFL_Loader::get_instance();
 
@@ -197,9 +225,12 @@ class Cool_Formkit_Lite_For_Elementor_Form
 			require_once CFL_PLUGIN_PATH . 'admin/review-notice.php';
 			new Review_notice();
 
-			require_once CFL_PLUGIN_PATH . 'admin/feedback/admin-feedback-form.php';
-			if (!class_exists('CPFM_Feedback_Notice')) {
-				require_once CFL_PLUGIN_PATH . 'admin/feedback/cpfm-feedback-notice.php';
+			$cpfm_loader = CFL_PLUGIN_PATH . 'admin/cpfm-feedback/class-cpfm-loader.php';
+			if ( file_exists( $cpfm_loader ) ) {
+				require_once $cpfm_loader;
+				if ( class_exists( '\CPFM_Loader' ) ) {
+					\CPFM_Loader::load();
+				}
 			}
 			if (!get_option('CFL_initial_save_version')) {
 				add_option('CFL_initial_save_version', CFL_VERSION);
@@ -331,12 +362,12 @@ class Cool_Formkit_Lite_For_Elementor_Form
 	 */
 	public function check_requirements()
 	{
-		if (! version_compare(PHP_VERSION, PHP_MINIMUM_VERSION, '>=')) {
+		if (! version_compare(PHP_VERSION, CFL_PHP_MINIMUM_VERSION, '>=')) {
 			add_action('admin_notices', [$this, 'admin_notice_php_version_fail']);
 			return false;
 		}
 
-		if (! version_compare(get_bloginfo('version'), WP_MINIMUM_VERSION, '>=')) {
+		if (! version_compare(get_bloginfo('version'), CFL_WP_MINIMUM_VERSION, '>=')) {
 			add_action('admin_notices', [$this, 'admin_notice_wp_version_fail']);
 			return false;
 		}
@@ -479,7 +510,7 @@ class Cool_Formkit_Lite_For_Elementor_Form
 			/* translators: 1: Plugin name, 2: Required PHP version */
 			esc_html__('%1$s requires PHP version %2$s or greater.', 'extensions-for-elementor-form'),
 			'<strong>Cool Formkit Lite</strong>',
-			PHP_MINIMUM_VERSION
+			CFL_PHP_MINIMUM_VERSION
 		);
 
 		echo wp_kses_post(sprintf('<div class="notice notice-error"><p>%1$s</p></div>', $message));
@@ -494,7 +525,7 @@ class Cool_Formkit_Lite_For_Elementor_Form
 			/* translators: 1: Plugin name, 2: Required WordPress version */
 			esc_html__('%1$s requires WordPress version %2$s or greater.', 'extensions-for-elementor-form'),
 			'<strong>Cool Formkit Lite</strong>',
-			WP_MINIMUM_VERSION
+			CFL_WP_MINIMUM_VERSION
 		);
 
 		echo wp_kses_post(sprintf('<div class="notice notice-error"><p>%1$s</p></div>', $message));
@@ -589,8 +620,10 @@ class Cool_Formkit_Lite_For_Elementor_Form
 
 	public static function cfl_cron_job_init()
 	{
-		if (!wp_next_scheduled('cfl_extra_data_update')) {
-			wp_schedule_event(time(), 'every_30_days', 'cfl_extra_data_update');
+		if ( class_exists( '\CPFM_Usage_Cron' ) ) {
+			\CPFM_Usage_Cron::cpfm_schedule_event( 'cfl_extra_data_update' );
+		} elseif ( ! wp_next_scheduled( 'cfl_extra_data_update' ) ) {
+			wp_schedule_event( time(), 'every_30_days', 'cfl_extra_data_update' );
 		}
 	}
 

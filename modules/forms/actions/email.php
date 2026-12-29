@@ -294,7 +294,12 @@ class Email extends Action_Base {
 		$fields['email_from']      = Email_Header_Utils::sanitize_from_email( $fields['email_from'], get_bloginfo( 'admin_email' ) );
 		$email_reply_to            = Email_Header_Utils::sanitize_from_email( $email_reply_to, 'noreply@' . Module::get_site_domain() );
 
-		$to_emails = Email_Header_Utils::sanitize_email_list( $fields['email_to'] );
+		$max_recipients = max( 1, (int) apply_filters( 'cfl_max_recipients', 5 ) );
+		$raw_to         = (string) ( $settings[ $this->get_control_id( 'email_to' ) ] ?? '' );
+		$to_emails      = Email_Header_Utils::sanitize_email_list( $fields['email_to'] );
+		if ( false !== strpos( $raw_to, '[field' ) ) {
+			$to_emails = array_slice( $to_emails, 0, $max_recipients );
+		}
 		if ( empty( $to_emails ) ) {
 			$admin_email = (string) get_option( 'admin_email' );
 			$to_emails   = is_email( $admin_email ) ? array( $admin_email ) : array();
@@ -307,7 +312,12 @@ class Email extends Action_Base {
 			$headers .= 'Content-Type: text/html; charset=UTF-8' . "\r\n";
 		}
 
-		$cc_header = Email_Header_Utils::build_cc_header( $fields['email_to_cc'] );
+		$raw_cc    = (string) ( $settings[ $this->get_control_id( 'email_to_cc' ) ] ?? '' );
+		$cc_emails = Email_Header_Utils::sanitize_email_list( $fields['email_to_cc'] );
+		if ( false !== strpos( $raw_cc, '[field' ) ) {
+			$cc_emails = array_slice( $cc_emails, 0, $max_recipients );
+		}
+		$cc_header = Email_Header_Utils::build_cc_header( implode( ',', $cc_emails ) );
 
 		$email_sent = wp_mail(
 			$to_emails,
@@ -316,7 +326,11 @@ class Email extends Action_Base {
 			$headers . $cc_header,
 		);
 
+		$raw_bcc    = (string) ( $settings[ $this->get_control_id( 'email_to_bcc' ) ] ?? '' );
 		$bcc_emails = Email_Header_Utils::sanitize_email_list( $fields['email_to_bcc'] );
+		if ( false !== strpos( $raw_bcc, '[field' ) ) {
+			$bcc_emails = array_slice( $bcc_emails, 0, $max_recipients );
+		}
 		foreach ( $bcc_emails as $bcc_email ) {
 			wp_mail(
 				$bcc_email,

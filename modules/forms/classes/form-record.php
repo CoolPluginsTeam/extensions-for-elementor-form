@@ -344,7 +344,7 @@ class Form_Record {
 
 	public function __construct( $sent_data, $form ) {
 		$this->form_settings = $form['settings'];
-		$this->sent_data = stripslashes_deep( $sent_data );
+		$this->sent_data = is_array( $sent_data ) ? $sent_data : array();
 
 		$this->set_fields();
 		$this->set_meta();

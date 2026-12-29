@@ -105,7 +105,28 @@ export default elementorModules.frontend.handlers.Base.extend( {
 				$form.trigger( 'error' );
 			}
 			$form.append( '<div class="elementor-message elementor-message-danger" role="alert"></div>' );
-			$form.find('.elementor-message-danger')[$form.find('.elementor-message-danger').length - 1].textContent = response.data.message
+			const dangerEl = $form.find( '.elementor-message-danger' )[ $form.find( '.elementor-message-danger' ).length - 1 ];
+			const appendLines = ( parent, lines ) => {
+				lines.forEach( ( line, idx ) => {
+					if ( idx > 0 ) {
+						parent.appendChild( document.createElement( 'br' ) );
+					}
+					parent.appendChild( document.createTextNode( String( line ) ) );
+				} );
+			};
+			if ( Array.isArray( response.data.messages ) || Array.isArray( response.data.admin_messages ) ) {
+				const mainLines = Array.isArray( response.data.messages ) ? response.data.messages : [];
+				const adminLines = Array.isArray( response.data.admin_messages ) ? response.data.admin_messages : [];
+				appendLines( dangerEl, mainLines );
+				if ( adminLines.length ) {
+					const adminDiv = document.createElement( 'div' );
+					adminDiv.className = 'elementor-forms-admin-errors';
+					appendLines( adminDiv, adminLines );
+					dangerEl.appendChild( adminDiv );
+				}
+			} else {
+				dangerEl.textContent = response.data.message;
+			}
 
 		} else {
 			$form.trigger( 'submit_success', response.data );

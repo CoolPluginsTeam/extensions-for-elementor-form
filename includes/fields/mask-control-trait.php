@@ -372,6 +372,8 @@ trait Mask_Control_Trait {
 	 * @return array
 	 */
 	public function add_mask_attributes( $field, $field_index, $form_widget ) {
+		unset( $field['custom_mask_attributes'] );
+
 		if (
 			! empty( $field['fme_mask_control'] ) &&
 			in_array( $field['field_type'], $this->allowed_fields, $this->use_strict_field_type_check() ) &&

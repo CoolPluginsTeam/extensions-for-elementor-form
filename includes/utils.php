@@ -59,15 +59,11 @@ class Utils {
 	}
 
 	public static function get_client_ip(): string {
-		$server_ip_keys = [
-			'HTTP_CLIENT_IP',
-			'HTTP_X_FORWARDED_FOR',
-			'HTTP_X_FORWARDED',
-			'HTTP_X_CLUSTER_CLIENT_IP',
-			'HTTP_FORWARDED_FOR',
-			'HTTP_FORWARDED',
-			'REMOTE_ADDR',
-		];
+		$server_ip_keys = apply_filters( 'cfl_trusted_ip_headers', [ 'REMOTE_ADDR' ] );
+
+		if ( ! is_array( $server_ip_keys ) ) {
+			$server_ip_keys = [ 'REMOTE_ADDR' ];
+		}
 
 		foreach ( $server_ip_keys as $key ) {
 			$value = filter_input( INPUT_SERVER, $key, FILTER_VALIDATE_IP );
