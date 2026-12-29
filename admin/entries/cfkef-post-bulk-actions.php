@@ -135,7 +135,7 @@ class CFKEF_Post_Bulk_Actions {
 			$this->ids = [ 0 ];
 		}
 
-		if ( isset( $_GET['action2'] ) && '-1' !== sanitize_key( wp_unslash( $_GET['action2'] ) ) && ( ! isset( $_GET['bulk_action'] ) || 'Apply' !== sanitize_key( wp_unslash( $_GET['bulk_action'] ) ) ) ) {
+		if ( isset( $_GET['action2'] ) && '-1' !== sanitize_key( wp_unslash( $_GET['action2'] ) ) && empty( $_GET['bulk_action'] ) ) {
 			return;
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -199,7 +199,7 @@ class CFKEF_Post_Bulk_Actions {
 		wp_safe_redirect(
 			add_query_arg(
 				$query_args,
-				remove_query_arg( [ 'action', 'action2', '_wpnonce', 'form_id', 'paged', '_wp_http_referer' ] )
+				remove_query_arg( [ 'action', 'action2', 'bulk_action', '_wpnonce', 'form_id', 'paged', '_wp_http_referer' ] )
 			)
 		);
 		exit;
